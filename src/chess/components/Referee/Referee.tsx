@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { initialBoard } from "../../Constants";
 import { Piece, Position } from "../../models";
 import { Board } from "../../models/Board";
@@ -6,6 +6,11 @@ import { Pawn } from "../../models/Pawn";
 import { PieceType, TeamType } from "../../Types";
 import Chessboard from "../Chessboard/Chessboard";
 import { Howl } from "howler";
+import {
+  applyChessMove,
+  findBestMove,
+  getAvailableMoves,
+} from "../../ChessAI";
 
 const moveSound = new Howl({
   src: [`${import.meta.env.BASE_URL}sounds/move-self.mp3`],
@@ -18,8 +23,68 @@ const checkmateSound = new Howl({
 export default function Referee() {
   const [board, setBoard] = useState<Board>(initialBoard.clone());
   const [promotionPawn, setPromotionPawn] = useState<Piece>();
+  const [aiThinking, setAiThinking] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const checkmateModalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (
+      board.currentTeam !== TeamType.OPPONENT ||
+      board.winningTeam !== undefined ||
+      promotionPawn !== undefined
+    ) {
+      return;
+    }
+
+    setAiThinking(true);
+
+    const timer = window.setTimeout(() => {
+      setBoard((currentBoard) => {
+        try {
+          const move = findBestMove(currentBoard, 2);
+          if (!move) {
+            const fallbackMove = getAvailableMoves(currentBoard)[0];
+            if (fallbackMove) {
+              const nextBoard = applyChessMove(currentBoard, fallbackMove);
+              moveSound.play();
+              setAiThinking(false);
+              return nextBoard;
+            }
+            setAiThinking(false);
+            return currentBoard;
+          }
+
+          const nextBoard = applyChessMove(currentBoard, move);
+          moveSound.play();
+          setAiThinking(false);
+
+          if (nextBoard.winningTeam !== undefined) {
+            checkmateModalRef.current?.classList.remove("hidden");
+            checkmateSound.play();
+          }
+
+          return nextBoard;
+        } catch (error) {
+          console.error("Chess AI move failed:", error);
+          try {
+            const fallbackMove = getAvailableMoves(currentBoard)[0];
+            if (fallbackMove) {
+              const nextBoard = applyChessMove(currentBoard, fallbackMove);
+              moveSound.play();
+              setAiThinking(false);
+              return nextBoard;
+            }
+          } catch (fallbackError) {
+            console.error("Chess AI fallback move failed:", fallbackError);
+          }
+          setAiThinking(false);
+          return currentBoard;
+        }
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [board, promotionPawn]);
 
   function playMove(playedPiece: Piece, destination: Position): boolean {
     // If the playing piece doesn't have any moves return
@@ -139,6 +204,7 @@ export default function Referee() {
       return clonedBoard;
     });
 
+    setPromotionPawn(undefined);
     modalRef.current?.classList.add("hidden");
   }
 
@@ -154,7 +220,7 @@ export default function Referee() {
   return (
     <>
       <p style={{ color: "white", fontSize: "24px", textAlign: "center" }}>
-        Total turns: {board.totalTurns}
+        {aiThinking ? "AI thinking..." : `Total turns: ${board.totalTurns}`}
       </p>
       <div className="modal hidden" ref={modalRef}>
         <div className="modal-body">

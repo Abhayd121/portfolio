@@ -133,6 +133,13 @@ export class Board {
   }
 
   getValidMoves(piece: Piece, boardState: Piece[]): Position[] {
+    // The rule helpers don't check board edges, so drop any off-board squares.
+    return this.getRawMoves(piece, boardState).filter(
+      (m) => m.x >= 0 && m.x < 8 && m.y >= 0 && m.y < 8
+    );
+  }
+
+  private getRawMoves(piece: Piece, boardState: Piece[]): Position[] {
     switch (piece.type) {
       case PieceType.PAWN:
         return getPossiblePawnMoves(piece, boardState);
