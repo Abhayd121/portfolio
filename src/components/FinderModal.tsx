@@ -1,7 +1,55 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Modal from '@mui/material/Modal';
+import { projects, type Project } from '../projects';
 import './FinderModal.css';
+
+const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
+const ProjectDetails = ({ project }: { project: Project }) => (
+  <article className="project-details">
+    <header className="project-details-header">
+      <img src={assetUrl(project.icon)} alt="" width={88} height={88} />
+      <div>
+        <h3>{project.title}</h3>
+        <p>{project.summary}</p>
+        {project.links?.length ? (
+          <div className="project-links">
+            {project.links.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </header>
+
+    <section>
+      <h4>Built with</h4>
+      <ul className="project-tech">
+        {project.tech.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </section>
+
+    <section>
+      <h4>How it works</h4>
+      <ul className="project-highlights">
+        {project.highlights.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </section>
+
+    <section>
+      <h4>Files</h4>
+      <ul className="project-files">
+        {project.files.map((file) => (
+          <li key={file.name}>
+            <code>{file.name}</code>
+            <span>{file.description}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </article>
+);
 
 type FinderModalProps = {
   open: boolean;
@@ -11,10 +59,24 @@ type FinderModalProps = {
 
 const FinderModal = ({ open, folderName, onClose }: FinderModalProps) => {
   const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [openProject, setOpenProject] = useState<Project | null>(null);
+  const [lastProject, setLastProject] = useState<Project | null>(null);
+
+  const items = folderName === 'Projects' ? projects : [];
 
   const closeAndReset = () => {
     setExpanded(false);
+    setSelected(null);
+    setOpenProject(null);
+    setLastProject(null);
     onClose();
+  };
+
+  const showProject = (project: Project) => {
+    setSelected(project.name);
+    setOpenProject(project);
+    setLastProject(project);
   };
 
   return (
@@ -37,14 +99,22 @@ const FinderModal = ({ open, folderName, onClose }: FinderModalProps) => {
               onClick={() => setExpanded((value) => !value)}
             />
           </div>
-          <h2 id="finder-modal-title">{folderName}</h2>
+          <h2 id="finder-modal-title">{openProject?.name ?? folderName}</h2>
           <div className="finder-titlebar-spacer" />
         </div>
 
         <div className="finder-toolbar">
           <div className="finder-navigation-buttons">
-            <button type="button" aria-label="Back" title="Back">‹</button>
-            <button type="button" aria-label="Forward" title="Forward">›</button>
+            <button type="button" aria-label="Back" title="Back" disabled={!openProject} onClick={() => setOpenProject(null)}>‹</button>
+            <button
+              type="button"
+              aria-label="Forward"
+              title="Forward"
+              disabled={openProject !== null || lastProject === null}
+              onClick={() => lastProject && showProject(lastProject)}
+            >
+              ›
+            </button>
           </div>
           <div className="finder-view-buttons" aria-label="View options">
             <button type="button" className="is-selected" aria-label="Icon view" title="Icon view">▦</button>
@@ -83,7 +153,36 @@ const FinderModal = ({ open, folderName, onClose }: FinderModalProps) => {
             <button type="button"><span className="finder-tag-dot finder-tag-dot--yellow" />Yellow</button>
           </aside>
 
-          <section className="finder-file-area" aria-label={`${folderName} contents`} />
+          <section className="finder-file-area" aria-label={`${openProject?.name ?? folderName} contents`}>
+            {openProject ? (
+              <ProjectDetails project={openProject} />
+            ) : (
+              <div className="finder-item-grid" onClick={() => setSelected(null)}>
+                {items.map((project) => (
+                  <button
+                    type="button"
+                    key={project.name}
+                    className={`finder-item${selected === project.name ? ' is-selected' : ''}`}
+                    aria-label={`Open ${project.title}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelected(project.name);
+                    }}
+                    onDoubleClick={() => showProject(project)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        showProject(project);
+                      }
+                    }}
+                  >
+                    <img src={assetUrl(project.icon)} alt="" width={72} height={72} />
+                    <span>{project.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       </Box>
     </Modal>
