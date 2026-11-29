@@ -9,15 +9,6 @@ type FinderModalProps = {
   onClose: () => void;
 };
 
-const previewNames = [
-  'Screenshot 2026-10-12 10.49 PM',
-  'Screenshot 2026-10-11 02.57 PM',
-  'Screenshot 2026-10-10 10.31 PM',
-  'Screenshot 2026-10-08 04.35 PM',
-  'Screenshot 2026-10-07 07.51 PM',
-  'Screenshot 2026-10-06 08.40 PM',
-];
-
 const FinderModal = ({ open, folderName, onClose }: FinderModalProps) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -92,40 +83,7 @@ const FinderModal = ({ open, folderName, onClose }: FinderModalProps) => {
             <button type="button"><span className="finder-tag-dot finder-tag-dot--yellow" />Yellow</button>
           </aside>
 
-          <section className="finder-file-area" aria-label={`${folderName} contents`}>
-            <div className="finder-preview-grid">
-              {previewNames.map((name, index) => (
-                <div className="finder-preview-item" key={name}>
-                  <div className={`finder-preview finder-preview--${index + 1}`} aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <span>{name}</span>
-                </div>
-              ))}
-            </div>
-            <div className="finder-item-grid">
-              <div className="finder-item-card">
-                <div className="finder-folder-icon" aria-hidden="true" />
-                <span>{folderName}</span>
-              </div>
-              <div className="finder-item-card">
-                <div className="finder-archive-icon" aria-hidden="true"><span>ZIP</span></div>
-                <span>{folderName.toLowerCase().replaceAll(' ', '_')}_files.zip</span>
-              </div>
-              <div className="finder-item-card">
-                <div className="finder-document-icon" aria-hidden="true"><span /><span /><span /><span /></div>
-                <span>Notes.txt</span>
-              </div>
-              <div className="finder-item-card">
-                <div className="finder-folder-icon" aria-hidden="true" />
-                <span>Projects</span>
-              </div>
-            </div>
-          </section>
+          <section className="finder-file-area" aria-label={`${folderName} contents`} />
         </div>
       </Box>
     </Modal>
